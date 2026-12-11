@@ -34,3 +34,8 @@ kubectl apply -f alerts/prometheus-rules.yaml
 # Simuler une charge CPU pour déclencher HighPodCPUUsage
 kubectl run cpu-stress --image=busybox --restart=Never -- /bin/sh -c "while true; do :; done"
 ```
+
+## 4. Résultats observés (k3s + kube-prometheus-stack)
+- **Grafana (`Kubernetes / Compute Resources / Cluster`)** : CPU Utilisation `72.4%`, Memory Utilisation `91.9%`, Network Receive/Transmit actifs.
+- **Prometheus Alerts** : `HighPodCPUUsage` **FIRING** sur `pod="cpu-stress"` (`0.838 > 0.8`), `PodNotReady` **FIRING**.
+- **PromQL Graph** : `sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (pod)` avec pic `cpu-stress` > `0.85`.
