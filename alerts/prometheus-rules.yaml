@@ -1,0 +1,46 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k8s-monitoring-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: kubernetes-resources
+      rules:
+        - alert: HighPodCPUUsage
+          expr: sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (namespace, pod) > 0.8
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on pod {{ $labels.pod }}"
+            description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is using > 80% CPU for 2 minutes."
+
+        - alert: HighPodMemoryUsage
+          expr: (sum(container_memory_working_set_bytes{container!=""}) by (namespace, pod) / sum(kube_pod_container_resource_limits{resource="memory"}) by (namespace, pod)) > 0.85
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High Memory usage on pod {{ $labels.pod }}"
+            description: "Pod {{ $labels.pod }} is using > 85% of its memory limit."
+
+        - alert: PodNotReady
+          expr: kube_pod_status_ready{condition="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} is not ready"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} has been unready for more than 2 minutes."
+
+        - alert: HighHTTPErrorRate
+          expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High 5xx error rate detected"
+            description: "More than 5% of HTTP requests are failing with 5xx."
